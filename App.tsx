@@ -48,13 +48,6 @@ import { getTaskInsights } from './services/geminiService';
 
 const COLORS = ['#6366f1', '#e2e8f0'];
 
-const RECURRENCE_OPTIONS = [
-  { value: 'none', label: 'One-time' },
-  { value: 'daily', label: 'Daily' },
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'monthly', label: 'Monthly' },
-];
-
 const CATEGORIES = ['Personal', 'Work', 'Health', 'Education', 'Social', 'Other'];
 const PRIORITIES: Task['priority'][] = ['High', 'Medium', 'Low'];
 
@@ -81,10 +74,6 @@ interface HistoryRecord {
 }
 
 const App: React.FC = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => localStorage.getItem('daily_auth') === 'true');
-  const [passwordInput, setPasswordInput] = useState('');
-  const [loginError, setLoginError] = useState(false);
-
   const [tasks, setTasks] = useState<Task[]>([]);
   const [activityLog, setActivityLog] = useState<ActivityLog>(() => {
     const saved = localStorage.getItem('daily_activity_log');
@@ -194,7 +183,6 @@ const App: React.FC = () => {
     };
   }, [tasks, currentTime]);
 
-  // Generate 24-hour timeline slots
   const timelineSlots = useMemo(() => {
     const slots = [];
     for (let i = 0; i < 24; i++) {
@@ -277,30 +265,27 @@ const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      localStorage.setItem('daily_tasks', JSON.stringify(tasks));
-      localStorage.setItem('daily_auth', 'true');
-      localStorage.setItem('daily_focused_task', focusedTaskId || '');
-      localStorage.setItem('daily_activity_log', JSON.stringify(activityLog));
-      localStorage.setItem('daily_default_reminder', defaultReminder.toString());
-      
-      const todayStr = new Date().toLocaleDateString();
-      setPerformanceHistory(prev => {
-        const existingIndex = prev.findIndex(r => r.date === todayStr);
-        const newRecord = { 
-          date: todayStr, 
-          percentage: stats.percentage, 
-          completed: stats.completedTasks, 
-          total: stats.totalTasks 
-        };
-        let newHistory = [...prev];
-        if (existingIndex >= 0) newHistory[existingIndex] = newRecord;
-        else newHistory = [newRecord, ...prev].slice(0, 40);
-        localStorage.setItem('daily_history', JSON.stringify(newHistory));
-        return newHistory;
-      });
-    }
-  }, [tasks, focusedTaskId, stats, isAuthenticated, activityLog, defaultReminder]);
+    localStorage.setItem('daily_tasks', JSON.stringify(tasks));
+    localStorage.setItem('daily_focused_task', focusedTaskId || '');
+    localStorage.setItem('daily_activity_log', JSON.stringify(activityLog));
+    localStorage.setItem('daily_default_reminder', defaultReminder.toString());
+    
+    const todayStr = new Date().toLocaleDateString();
+    setPerformanceHistory(prev => {
+      const existingIndex = prev.findIndex(r => r.date === todayStr);
+      const newRecord = { 
+        date: todayStr, 
+        percentage: stats.percentage, 
+        completed: stats.completedTasks, 
+        total: stats.totalTasks 
+      };
+      let newHistory = [...prev];
+      if (existingIndex >= 0) newHistory[existingIndex] = newRecord;
+      else newHistory = [newRecord, ...prev].slice(0, 40);
+      localStorage.setItem('daily_history', JSON.stringify(newHistory));
+      return newHistory;
+    });
+  }, [tasks, focusedTaskId, stats, activityLog, defaultReminder]);
 
   const addTask = (e: React.FormEvent) => {
     e.preventDefault();
@@ -348,42 +333,6 @@ const App: React.FC = () => {
     setFocusedTaskId(prev => prev === id ? null : id);
   };
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (passwordInput === 'ayeshakhalil') {
-      setIsAuthenticated(true);
-      localStorage.setItem('daily_auth', 'true');
-    } else {
-      setLoginError(true);
-    }
-  };
-
-  const handleLogout = () => {
-    setIsAuthenticated(false);
-    localStorage.setItem('daily_auth', 'false');
-  };
-
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 overflow-hidden">
-        <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-10 animate-in fade-in zoom-in-95">
-          <div className="flex flex-col items-center mb-8">
-            <div className="bg-indigo-600 p-3 rounded-2xl mb-4 shadow-lg shadow-indigo-200"><Zap className="text-white w-8 h-8" /></div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Khalil Ahmad<span className="text-indigo-600">Pro</span></h1>
-          </div>
-          <form onSubmit={handleLogin} className="space-y-6">
-            <div className="space-y-2">
-              <label className="text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2"><Lock className="w-3 h-3" /> Password</label>
-              <input type="password" value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} className={`w-full px-5 py-4 bg-slate-50 border rounded-2xl outline-none transition-all ${loginError ? 'border-red-500' : 'border-slate-200 focus:border-indigo-500'}`} placeholder="Enter password..." />
-              {loginError && <p className="text-xs font-bold text-red-500">Incorrect password.</p>}
-            </div>
-            <button type="submit" className="w-full py-4 bg-indigo-600 text-white font-bold rounded-2xl shadow-xl hover:bg-indigo-700 transition-all">Sign In</button>
-          </form>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <header className="bg-white border-b sticky top-0 z-30 px-4 py-4 md:px-8 shadow-sm">
@@ -401,8 +350,7 @@ const App: React.FC = () => {
             )}
           </div>
           <div className="flex items-center gap-4">
-            <button onClick={handleLogout} className="p-2 text-slate-400 hover:text-slate-600" title="Logout"><Lock className="w-5 h-5" /></button>
-            <div className="hidden md:flex flex-col items-end">
+            <div className="flex flex-col items-end">
               <span className="text-xs text-slate-500 uppercase font-bold tracking-wider">Overall Progress</span>
               <span className="text-lg font-bold text-indigo-600">{stats.percentage}%</span>
             </div>
@@ -411,7 +359,6 @@ const App: React.FC = () => {
       </header>
 
       <main className="flex-1 max-w-6xl mx-auto w-full p-4 md:p-8 space-y-8">
-        {/* Gemini Insight Banner */}
         {isAiLoading ? (
           <div className="bg-slate-200 animate-pulse p-6 rounded-3xl h-[100px] flex items-center gap-6">
             <div className="w-12 h-12 bg-slate-300 rounded-2xl"></div>
@@ -432,7 +379,6 @@ const App: React.FC = () => {
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Sidebar / Stats */}
           <div className="lg:col-span-4 space-y-6">
             <section className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
               <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2"><LayoutDashboard className="w-4 h-4" /> Today's Stats</h2>
@@ -492,7 +438,6 @@ const App: React.FC = () => {
                   </select>
                 </div>
                 
-                {/* Default Reminder Setting */}
                 <div className="pt-2 border-t border-slate-50">
                    <label className="text-xs font-bold text-slate-500 mb-2 flex items-center gap-2">
                      <Bell className="w-3 h-3" /> Default Reminder (mins before)
@@ -518,7 +463,6 @@ const App: React.FC = () => {
             </section>
           </div>
 
-          {/* Task List */}
           <div className="lg:col-span-8 space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-3"><Calendar className="w-6 h-6 text-indigo-600" /> Working Session</h2>
@@ -560,7 +504,6 @@ const App: React.FC = () => {
                       <div className="flex items-center justify-between mb-1">
                         <div className="flex items-center gap-2">
                           <h4 className={`text-lg font-bold ${task.completed ? 'text-slate-400 line-through' : 'text-slate-800'}`}>{task.title}</h4>
-                          {/* Wrap Bell icon in a span to use the title attribute for a tooltip, as Lucide icons don't support title prop directly in some environments */}
                           {task.reminderMinutes > 0 && (
                             <span title={`Reminder: ${task.reminderMinutes}m before`} className="flex items-center">
                               <Bell className="w-3.5 h-3.5 text-indigo-400" />
@@ -613,7 +556,6 @@ const App: React.FC = () => {
           </div>
         </div>
 
-        {/* 24-HOUR ACTIVITY LOG SECTION */}
         <section className="bg-white p-8 rounded-3xl shadow-sm border border-slate-100 animate-in fade-in slide-in-from-bottom-4 duration-700">
           <div className="flex items-center gap-3 mb-8">
             <div className="bg-indigo-50 p-2 rounded-xl"><Activity className="w-6 h-6 text-indigo-600" /></div>
@@ -678,7 +620,6 @@ const App: React.FC = () => {
           </div>
         </section>
 
-        {/* History Table */}
         <section className="bg-white p-8 rounded-3xl shadow-sm border border-slate-100">
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
