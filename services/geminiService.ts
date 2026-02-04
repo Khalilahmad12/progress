@@ -1,5 +1,4 @@
-
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, Type } from "@google/genai";
 import { Task } from "../types";
 
 // Always use const ai = new GoogleGenAI({apiKey: process.env.API_KEY});
@@ -24,7 +23,22 @@ export const getTaskInsights = async (tasks: Task[]): Promise<{ message: string;
       model: 'gemini-3-flash-preview',
       contents: prompt,
       config: {
-        responseMimeType: "application/json"
+        responseMimeType: "application/json",
+        // Recommended method for JSON structured output
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            message: {
+              type: Type.STRING,
+              description: 'Short progress summary message.',
+            },
+            encouragement: {
+              type: Type.STRING,
+              description: 'Motivational tip message.',
+            },
+          },
+          propertyOrdering: ["message", "encouragement"],
+        },
       }
     });
 
